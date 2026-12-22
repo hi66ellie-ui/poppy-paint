@@ -1,0 +1,1557 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#2f70c9">
+  <title>POPPY! PAINT</title>
+  <style>
+:root {
+  --ink: #272329;
+  --red: #dc4329;
+  --red-dark: #c93222;
+  --blue: #3479ca;
+  --blue-deep: #244b9b;
+  --yellow: #f6d050;
+  --cream: #fbf3df;
+  --peach: #f2dfd1;
+  --coral: #df4a33;
+  --green: #a5c856;
+  --violet: #c8a5d6;
+  --lilac: #ead9ee;
+  --card-radius: 17px;
+  --outline: 5px solid var(--ink);
+  color-scheme: light;
+  font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+  background: #f4eadc;
+  color: var(--ink);
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 10px;
+  overflow: hidden;
+}
+
+button, input { font: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 4px solid white; outline-offset: 3px; }
+
+.app-shell {
+  position: relative;
+  width: min(100%, 430px);
+  height: min(900px, calc(100dvh - 20px));
+  min-height: 660px;
+  border: 7px solid #454047;
+  border-radius: 43px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 22px 55px rgba(62, 50, 48, .20), inset 0 0 0 3px rgba(255,255,255,.45);
+}
+
+.app-shell::before {
+  content: "";
+  position: absolute;
+  z-index: 50;
+  width: 118px;
+  height: 25px;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 0 0 18px 18px;
+  background: var(--ink);
+  pointer-events: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  opacity: 0;
+  transform: scale(.985);
+  transition: opacity .3s ease, transform .3s ease;
+}
+
+.screen.is-active {
+  display: flex;
+  opacity: 1;
+  transform: scale(1);
+  animation: screen-in .36s cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: scale(.97) translateY(10px); }
+}
+
+/* Home */
+.home-screen {
+  padding: 34px 20px 18px;
+  background: var(--cream);
+}
+
+.brand-lockup {
+  position: relative;
+  height: 126px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.brand-lockup h1 {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: .82;
+  letter-spacing: -3px;
+  transform: rotate(-1.3deg);
+  filter: none;
+}
+
+.brand-lockup h1 span:first-child { font-size: clamp(36px, 10vw, 52px); color: var(--blue-deep); }
+.brand-lockup h1 span:last-child { font-size: clamp(40px, 11vw, 58px); color: var(--red); }
+.brand-lockup h1 span { -webkit-text-stroke: 0; paint-order: stroke fill; }
+
+.paint-blob { position: absolute; border-radius: 48% 52% 62% 38% / 55% 43% 57% 45%; }
+.paint-blob--blue { width: 92px; height: 56px; left: 3%; top: 22px; background: var(--blue); transform: rotate(-14deg); }
+.paint-blob--yellow { width: 58px; height: 31px; right: 8%; top: 21px; background: var(--yellow); transform: rotate(-24deg); }
+.paint-blob--pink { width: 48px; height: 39px; right: 6%; bottom: 8px; background: var(--violet); transform: rotate(14deg); }
+
+.mystery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 0;
+  flex: 1 1 auto;
+  max-height: 465px;
+}
+
+.mystery-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 3px solid #49434a;
+  border-radius: var(--card-radius);
+  background: var(--card, #ffc0ca);
+  overflow: visible;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.48), 0 3px 0 rgba(58,48,58,.15);
+}
+
+.mystery-card::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 42%;
+  height: 28%;
+  border-radius: 90% 0 12px 0;
+  background: var(--patch, transparent);
+  opacity: 0;
+}
+
+.mystery-card:nth-child(1) { --card: #f7ead2; }
+.mystery-card:nth-child(2) { --card: #d9bde3; }
+.mystery-card:nth-child(3) { --card: #3479ca; }
+.mystery-card:nth-child(4) { --card: #c8a5d6; }
+.mystery-card:nth-child(5) { --card: #ead9ee; }
+.mystery-card:nth-child(6) { --card: #f7ead2; }
+.mystery-card:nth-child(7) { --card: #3479ca; }
+.mystery-card:nth-child(8) { --card: #f7ead2; }
+.mystery-card:nth-child(9) { --card: #d9bde3; }
+
+.mystery-silhouette {
+  position: relative;
+  width: 84%;
+  height: 70%;
+  align-self: end;
+  margin-bottom: 5px;
+  border-radius: 48% 48% 40% 40%;
+  background: #171514;
+  color: var(--cream);
+  display: grid;
+  place-items: center;
+  transform: var(--pose, rotate(0));
+  transform-origin: center bottom;
+}
+
+.mystery-silhouette b { position: relative; z-index: 3; font-size: clamp(28px, 8vw, 40px); }
+.sil-ear { position: absolute; top: -8%; width: 27%; aspect-ratio: 1; border-radius: 50%; background: #171514; }
+.sil-ear--left { left: 4%; }.sil-ear--right { right: 4%; }
+.sil-horn {
+  position: absolute;
+  z-index: 2;
+  top: -25%;
+  width: 17%;
+  height: 37%;
+  border: 3px solid #171514;
+  border-radius: 70% 70% 45% 45%;
+  background: var(--cream);
+}
+.sil-horn--left { left: 28%; transform: rotate(-10deg); }
+.sil-horn--right { right: 28%; transform: rotate(10deg); }
+.mystery-card:nth-child(1) .mystery-silhouette { --pose: rotate(-4deg) translateX(-4px); }
+.mystery-card:nth-child(2) .mystery-silhouette { --pose: translateY(8px); }
+.mystery-card:nth-child(3) .mystery-silhouette { --pose: rotate(5deg) translateX(4px); }
+.mystery-card:nth-child(4) .mystery-silhouette { --pose: translate(-9px, 10px); }
+.mystery-card:nth-child(6) .mystery-silhouette { --pose: translate(8px, 4px); }
+.mystery-card:nth-child(7) .mystery-silhouette { --pose: rotate(3deg) translateY(9px); }
+.mystery-card:nth-child(8) .mystery-silhouette { --pose: rotate(-5deg) translateY(8px); }
+.mystery-card:nth-child(9) .mystery-silhouette { --pose: translateY(7px); }
+
+.primary-button, .secondary-button, .icon-button, .pause-button {
+  border: var(--outline);
+  color: var(--ink);
+  font-weight: 1000;
+  box-shadow: 0 5px 0 rgba(30, 18, 10, .24);
+}
+
+.primary-button {
+  width: 100%;
+  min-height: 76px;
+  margin-top: 13px;
+  border-radius: 36px;
+  border-color: var(--blue-deep);
+  background: var(--yellow);
+  color: var(--blue-deep);
+  font-size: clamp(28px, 9vw, 43px);
+}
+.primary-button:active, .secondary-button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(30,18,10,.24); }
+
+.home-actions { display: grid; grid-template-columns: 1fr 62px; gap: 9px; margin-top: 10px; }
+.secondary-button {
+  min-height: 58px;
+  border-radius: 29px;
+  background: var(--lilac);
+  color: #653887;
+  font-size: 22px;
+}
+.icon-button { border-radius: 20px; background: var(--blue); color:white; font-size: 28px; }
+
+/* 3D furry monster */
+.monster-stage { position: relative; display: grid; place-items: center; }
+.fur-monster {
+  --body: #3a78dc;
+  --belly: #ffd541;
+  --accent: #fff0d4;
+  --secondary: #78b8ef;
+  position: relative;
+  width: 88%;
+  aspect-ratio: 1.03;
+  border-radius: 48% 48% 44% 44%;
+  background:
+    radial-gradient(circle at 27% 20%, rgba(255,255,255,.35), transparent 20%),
+    radial-gradient(ellipse at 50% 112%, var(--belly) 0 42%, transparent 43%),
+    var(--body);
+  box-shadow: inset 0 -10px 15px rgba(0,0,0,.12), inset 0 8px 12px rgba(255,255,255,.12), 0 7px 12px rgba(21,13,8,.28);
+  isolation: isolate;
+  filter: saturate(.98);
+}
+
+.fur-monster::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: .7;
+  background-image:
+    radial-gradient(ellipse at center, transparent 54%, rgba(255,255,255,.12) 57%, transparent 60%);
+  background-size: 7px 5px;
+  filter: blur(.5px);
+  mix-blend-mode: screen;
+}
+
+.fur-ear {
+  position: absolute;
+  z-index: -2;
+  top: 12%;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--body);
+  box-shadow: inset 0 -6px 10px rgba(0,0,0,.12), 0 4px 6px rgba(0,0,0,.18);
+}
+.fur-ear--left { left: -13%; }.fur-ear--right { right: -13%; }
+
+.fur-horn {
+  position: absolute;
+  z-index: 4;
+  top: -24%;
+  width: 22%;
+  height: 40%;
+  border-radius: 80% 65% 45% 45%;
+  background: linear-gradient(90deg, #efdcb9, var(--accent) 42%, #e6cfaa);
+  box-shadow: inset -3px -4px 6px rgba(70,38,10,.12), 0 3px 5px rgba(0,0,0,.14);
+}
+.fur-horn--left { left: 25%; transform: rotate(-10deg); }.fur-horn--right { right: 25%; transform: rotate(10deg); }
+.fur-eye { position: absolute; top: 40%; width: 17%; aspect-ratio: 1; border-radius: 50%; background: #0d0c0b; box-shadow: inset 3px 4px 5px rgba(255,255,255,.07), 0 2px 3px rgba(0,0,0,.24); }
+.fur-eye::after { content:""; position:absolute; width:28%; aspect-ratio:1; border-radius:50%; background:white; left:18%; top:14%; }
+.fur-eye--left { left: 22%; }.fur-eye--right { right: 22%; }
+.fur-mouth { position: absolute; top: 63%; left: 50%; width: 22%; height: 12%; transform: translateX(-50%); border-bottom: 5px solid #171514; border-radius: 0 0 50% 50%; }
+.fur-blush { position: absolute; top: 60%; width: 18%; height: 10%; border-radius: 50%; background: rgba(255,122,141,.58); filter: blur(2px); }
+.fur-blush--left { left: 12%; }.fur-blush--right { right: 12%; }
+
+/* One soft base material, many silhouettes. The collection reads as one toy line. */
+.fur-decoration { position:absolute; z-index:3; display:none; background:var(--accent); box-shadow:inset 0 -4px 7px rgba(0,0,0,.1), 0 3px 5px rgba(0,0,0,.12); }
+.species-elephant .fur-ear { top:9%; width:46%; border-radius:46% 54% 48% 52%; background:var(--secondary); }
+.species-elephant .fur-ear--left { left:-28%; transform:rotate(8deg); }.species-elephant .fur-ear--right { right:-28%; transform:rotate(-8deg); }
+.species-flower .fur-decoration { display:block; left:39%; top:-19%; width:24%; aspect-ratio:1; border-radius:50%; box-shadow:-12px 4px 0 var(--accent),12px 4px 0 var(--accent),0 13px 0 var(--accent),inset 0 -4px 7px rgba(0,0,0,.08); }
+.species-floppy .fur-ear { top:21%; width:37%; height:48%; border-radius:60% 30% 60% 46%; }
+.species-floppy .fur-ear--left { left:-20%; transform:rotate(22deg); }.species-floppy .fur-ear--right { right:-20%; transform:rotate(-22deg); }
+.species-sprout .fur-decoration, .species-tuft .fur-decoration { display:block; left:41%; top:-17%; width:20%; height:25%; border-radius:90% 10% 90% 10%; transform:rotate(-28deg); background:var(--secondary); box-shadow:12px 4px 0 var(--secondary); }
+.species-heart .fur-ear { top:4%; width:31%; border-radius:52% 52% 50% 8%; background:var(--secondary); }
+.species-heart .fur-ear--left { left:-9%; transform:rotate(-42deg); }.species-heart .fur-ear--right { right:-9%; transform:scaleX(-1) rotate(-42deg); }
+.species-long-ear .fur-ear { top:5%; width:30%; height:65%; border-radius:65% 65% 55% 55%; }
+.species-long-ear .fur-ear--left { left:-13%; transform:rotate(14deg); }.species-long-ear .fur-ear--right { right:-13%; transform:rotate(-14deg); }
+.species-cat .fur-ear { top:-12%; width:35%; border-radius:10% 65% 42% 65%; }
+.species-cat .fur-ear--left { left:-2%; transform:rotate(-22deg); }.species-cat .fur-ear--right { right:-2%; transform:scaleX(-1) rotate(-22deg); }
+.species-dino .fur-decoration, .species-big-dino .fur-decoration { display:block; left:43%; top:-15%; width:17%; height:25%; border-radius:70% 70% 35% 35%; background:var(--secondary); box-shadow:19px 7px 0 var(--secondary),-18px 8px 0 var(--secondary); }
+.species-antenna .fur-horn { width:12%; height:45%; border-radius:50%; background:var(--secondary); }
+.species-antenna .fur-horn::after { content:""; position:absolute; width:145%; aspect-ratio:1; left:-22%; top:-24%; border-radius:50%; background:var(--accent); }
+.species-ram .fur-horn { top:-4%; width:34%; height:35%; border:8px solid var(--accent); border-bottom-color:transparent; background:transparent; border-radius:50%; box-shadow:none; }
+.species-sleepy .fur-eye { top:44%; height:8%; border-radius:0 0 50% 50%; background:transparent; border-bottom:4px solid var(--ink); box-shadow:none; }
+.species-sleepy .fur-eye::after { display:none; }
+.species-bat .fur-ear { top:0; width:31%; border-radius:8% 70% 35% 65%; }
+.species-bat .fur-mouth { height:17%; border:3px solid var(--ink); border-top:0; background:#7d2430; }
+.species-bat .fur-mouth::before,.species-bat .fur-mouth::after { content:""; position:absolute; top:0; width:22%; height:50%; background:white; clip-path:polygon(0 0,100% 0,50% 100%); }
+.species-bat .fur-mouth::before { left:16%; }.species-bat .fur-mouth::after { right:16%; }
+.fur-monster.is-compact .fur-horn { transform-origin:bottom; }
+
+.mystery-card.is-revealed { overflow: hidden; box-shadow: inset 0 0 0 3px rgba(255,255,255,.4), 0 0 0 3px var(--yellow), 0 5px 0 rgba(50,20,10,.28); }
+.mystery-card.is-revealed .monster-stage { width: 100%; height: 100%; }
+.mystery-card.is-revealed .fur-monster { width: 92%; transform: translate(25%, 18%) rotate(5deg); animation: shy-peek 4.2s ease-in-out infinite; }
+.mystery-card.is-revealed .fur-ear--right { display: none; }
+@keyframes shy-peek { 0%,100% { transform: translate(28%,18%) rotate(6deg); } 45% { transform: translate(18%,13%) rotate(2deg); } 60% { transform: translate(17%,12%) rotate(1deg); } }
+
+/* Game */
+.game-screen {
+  padding: 35px 15px 14px;
+  background: var(--blue);
+}
+
+.game-hud {
+  display: grid;
+  grid-template-columns: 1fr 82px 1fr 54px;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink);
+  margin-bottom: 8px;
+  text-shadow: none;
+}
+.hud-stat, .next-box {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 5px;
+  border-radius: 19px;
+  background: var(--cream);
+}
+.hud-stat { font-size: 13px; font-weight: 900; }
+.hud-stat strong { font-size: 25px; line-height: 1.05; }.hud-stat--right { align-items: center; }
+.next-box { font-size: 12px; font-weight: 900; }
+.next-preview { position: relative; width: 58px; height: 34px; }
+.preview-cell { position: absolute; width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 4px; background: var(--cell); }
+.pause-button { width: 50px; aspect-ratio: 1; border-radius: 17px; background: var(--cream); font-size: 24px; }
+
+.board-wrap {
+  position: relative;
+  width: min(100%, 350px);
+  flex: 1 1 auto;
+  min-height: 0;
+  align-self: center;
+  touch-action: none;
+  user-select: none;
+}
+#game-board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  border-radius: 17px;
+  image-rendering: auto;
+  box-shadow: 0 5px 0 rgba(6,36,84,.32);
+}
+.line-flash { position: absolute; inset: 5px; border-radius: 12px; pointer-events: none; overflow: hidden; }
+.line-flash::after { content:""; position:absolute; left:0; right:0; height:0; top: var(--flash-y, 50%); background:white; box-shadow: 0 0 20px 8px white; opacity:0; }
+.line-flash.is-flashing::after { animation: line-zap .38s ease-out; }
+@keyframes line-zap { 0% { height:0; opacity:0; transform:scaleX(.1); } 35% { height:12px; opacity:1; transform:scaleX(1); } 100% { height:4px; opacity:0; transform:scaleX(1); } }
+
+.motion-friend {
+  position: absolute;
+  z-index: 8;
+  right: -8px;
+  bottom: 10%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translateX(130%);
+  pointer-events: none;
+}
+.motion-friend.is-peeking { animation: friend-peek 2.7s cubic-bezier(.34,1.56,.64,1); }
+@keyframes friend-peek { 0%,100% { transform:translateX(130%) rotate(9deg); } 18%,72% { transform:translateX(15%) rotate(-4deg); } 48% { transform:translateX(9%) rotate(3deg); } }
+.motion-friend span { max-width: 85px; padding: 7px 9px; border: 3px solid var(--ink); border-radius: 16px; background: var(--cream); font-size: 11px; font-weight: 900; }
+.mini-monster { position:relative; width:56px; height:58px; border:3px solid var(--ink); border-radius:48% 48% 43% 43%; background:var(--coral); box-shadow:0 4px 0 rgba(0,0,0,.2); }
+.mini-horn { position:absolute; top:-10px; width:14px; height:20px; border:3px solid var(--ink); border-radius:70% 70% 40% 40%; background:var(--cream); }
+.mini-horn--left { left:10px; transform:rotate(-8deg); }.mini-horn--right { right:10px; transform:rotate(8deg); }
+.mini-eye { position:absolute; top:23px; width:7px; aspect-ratio:1; border-radius:50%; background:var(--ink); }
+.mini-eye--left { left:14px; }.mini-eye--right { right:14px; }
+.mini-mouth { position:absolute; top:34px; left:23px; width:9px; height:5px; border-bottom:2px solid var(--ink); border-radius:50%; }
+
+.paint-row { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: center; margin: 3px 0 10px; }
+.paint-percent { padding: 8px 9px; border: 4px solid var(--ink); border-radius: 16px; background: var(--cream); font-size: 13px; font-weight: 1000; white-space: nowrap; }
+.paint-tube { position: relative; height: 49px; border: 5px solid var(--ink); border-radius: 14px 20px 20px 14px; background:rgba(255,255,255,.9); overflow: visible; box-shadow:0 4px 0 rgba(6,36,84,.25); }
+.paint-fill { position: absolute; inset: 5px 9px 5px 8px; border-radius: 6px 12px 12px 6px; display:flex; overflow:hidden; background:#f6f7f9; transition: clip-path .5s cubic-bezier(.2,.8,.2,1); clip-path: inset(0 var(--empty, 100%) 0 0); }
+.paint-segment { height: 100%; min-width: 2px; flex: var(--amount, 1); background: var(--paint); transition:flex .5s ease; border-right:2px solid rgba(17,16,15,.65); }
+.tube-crimp { position:absolute; z-index:3; right:100%; top:8px; width:16px; height:24px; border:4px solid var(--ink); border-right:0; border-radius:8px 0 0 8px; background:repeating-linear-gradient(90deg,#eee 0 3px,#bbb 3px 5px); }
+.tube-neck { position:absolute; left:100%; top:10px; width:15px; height:20px; border:4px solid var(--ink); border-left:0; border-radius:0 6px 6px 0; background:var(--cream); }
+
+.gesture-hint {
+  margin: 2px 0 0;
+  color: rgba(255,255,255,.92);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .1px;
+}
+.gesture-tutorial {
+  position:absolute;
+  z-index:20;
+  inset:4px;
+  display:none;
+  grid-template-columns:1fr 1fr;
+  overflow:hidden;
+  border-radius:13px;
+  background:rgba(39,35,41,.78);
+  backdrop-filter:blur(3px);
+  color:white;
+  touch-action:none;
+}
+.gesture-tutorial.is-visible { display:grid; animation:tutorial-in .25s ease both; }
+@keyframes tutorial-in { from { opacity:0; } }
+.tutorial-zone { position:relative; display:grid; place-items:center; align-content:center; gap:13px; padding:16px 8px; text-align:center; }
+.tutorial-zone + .tutorial-zone { border-left:2px dashed rgba(255,255,255,.5); }
+.tutorial-zone b { font-size:15px; }.tutorial-zone small { max-width:120px; font-size:10px; line-height:1.45; opacity:.88; }
+.tutorial-finger { position:relative; width:48px; height:48px; border-radius:50%; background:var(--yellow); border:3px solid var(--ink); box-shadow:0 4px 0 rgba(0,0,0,.22); }
+.tutorial-finger::after { content:""; position:absolute; width:14px; height:29px; left:15px; top:13px; border-radius:10px 10px 8px 8px; background:var(--cream); border:3px solid var(--ink); }
+.tutorial-zone--left .tutorial-finger { animation:tap-demo 1.2s ease-in-out infinite; }
+.tutorial-zone--right .tutorial-finger { animation:swipe-demo 2.2s ease-in-out infinite; }
+@keyframes tap-demo { 0%,100%{transform:scale(1)} 45%{transform:scale(.82)} 65%{transform:scale(1.06)} }
+@keyframes swipe-demo { 0%,15%{transform:translate(0,0)} 42%{transform:translate(-26px,0)} 68%{transform:translate(25px,0)} 90%,100%{transform:translate(0,30px)} }
+.gesture-ripple { position:absolute; z-index:12; width:24px; height:24px; border:3px solid var(--yellow); border-radius:50%; pointer-events:none; transform:translate(-50%,-50%) scale(.2); opacity:0; }
+.gesture-ripple.is-active { animation:ripple .38s ease-out; }
+@keyframes ripple { 0%{opacity:1;transform:translate(-50%,-50%) scale(.25)} 100%{opacity:0;transform:translate(-50%,-50%) scale(2.2)} }
+.primary-button:active, .secondary-button:active { transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.28); }
+.reduced-game-motion .fur-monster,.reduced-game-motion .reward-egg,.reduced-game-motion .hatch-burst { animation:none !important; }
+
+/* Reward + hatch */
+.reward-screen, .hatch-screen { align-items:center; justify-content:center; padding:45px 24px 24px; text-align:center; background:linear-gradient(#fffdfa,#fff2e6); }
+.round-clear, .hatch-kicker { margin:0 0 18px; color:var(--blue-deep); font-size:27px; font-weight:1000; letter-spacing:.5px; }
+.reward-egg { position:relative; width:190px; height:245px; padding:0; border:6px solid var(--ink); border-radius:50% 50% 46% 46% / 59% 59% 42% 42%; background:var(--egg-bg, var(--coral)); overflow:hidden; box-shadow:0 12px 0 #efd4bd, 0 20px 30px rgba(80,30,10,.15); animation:egg-idle 2.2s ease-in-out infinite; }
+.reward-egg::before, .reward-egg::after { content:""; position:absolute; border-radius:45% 55% 60% 40%; background:var(--egg-secondary, var(--blue)); transform:rotate(-13deg); }
+.reward-egg::before { width:150px; height:93px; right:-48px; top:41px; }.reward-egg::after { width:180px; height:92px; left:-55px; bottom:30px; background:var(--egg-third, var(--yellow)); }
+.egg-shine { position:absolute; z-index:3; width:28px; height:60px; left:36px; top:27px; border-radius:50%; background:rgba(255,255,255,.65); transform:rotate(28deg); }
+@keyframes egg-idle { 0%,100% { transform:rotate(-2deg) translateY(0); } 50% { transform:rotate(2deg) translateY(-8px); } }
+.reward-screen h2, .hatch-screen h2 { margin:30px 0 8px; font-size:31px; line-height:1.1; }.reward-screen p:not(.round-clear), .hatch-screen p:not(.hatch-kicker) { margin:0 0 20px; max-width:310px; font-weight:700; color:#5d3a2b; }
+.reward-button { max-width:330px; }.reward-later { width:210px; margin-top:10px; }
+.sparkles i { position:absolute; color:#ffba12; font-style:normal; font-size:34px; animation:sparkle 1.4s ease-in-out infinite alternate; }.sparkles i:nth-child(1){left:13%;top:23%}.sparkles i:nth-child(2){right:12%;top:31%;animation-delay:.3s}.sparkles i:nth-child(3){left:18%;top:49%;animation-delay:.6s}.sparkles i:nth-child(4){right:18%;top:53%;animation-delay:.9s}
+@keyframes sparkle { to { transform:scale(.55) rotate(25deg); opacity:.45; } }
+.hatch-burst { position:absolute; width:310px; aspect-ratio:1; border-radius:50%; background:repeating-conic-gradient(from 0deg, rgba(255,213,65,.5) 0 8deg, transparent 8deg 19deg); animation:slow-spin 18s linear infinite; }
+@keyframes slow-spin { to { transform:rotate(360deg); } }
+.monster-stage--large { z-index:1; width:240px; height:240px; }.monster-stage--large .fur-monster { width:88%; animation:monster-breathe 2.6s ease-in-out infinite; }
+@keyframes monster-breathe { 0%,100% { transform:scale(1) translateY(0); } 50% { transform:scale(1.025,.985) translateY(-5px); } }
+.ratio-chips { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:13px; }.ratio-chip { padding:6px 9px; border:3px solid var(--ink); border-radius:15px; background:var(--chip); font-size:11px; font-weight:900; }
+
+/* Dialogs */
+.app-dialog { width:min(92vw,420px); max-height:86dvh; padding:0; border:0; border-radius:28px; background:transparent; overflow:visible; }
+.app-dialog::backdrop { background:rgba(18,14,14,.68); backdrop-filter:blur(5px); }
+.dialog-panel { margin:0; padding:22px; border:6px solid var(--ink); border-radius:28px; background:var(--cream); box-shadow:0 12px 0 rgba(0,0,0,.2); }
+.dialog-header { display:flex; align-items:center; justify-content:space-between; }.dialog-header span { font-size:11px; color:var(--red); font-weight:1000; }.dialog-header h2 { margin:2px 0 0; }.dialog-close { border:3px solid var(--ink); width:42px; aspect-ratio:1; border-radius:14px; background:white; font-size:29px; }
+.collection-summary { margin:8px 0 14px; font-weight:900; }
+.collection-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; max-height:58dvh; overflow:auto; padding:2px; }
+.collection-card { position:relative; min-height:120px; padding:7px; border:3px solid var(--ink); border-radius:17px; background:var(--card,#f4d7db); text-align:center; overflow:hidden; }
+.collection-card.is-locked::after { content:"?"; display:grid; place-items:center; position:absolute; inset:8px; border-radius:13px; background:#171514; color:var(--cream); font-size:40px; font-weight:1000; }
+.collection-card .monster-stage { height:75px; }.collection-card .fur-monster { width:62px; }.collection-card strong { display:block; margin-top:4px; font-size:11px; }.collection-card small { font-size:9px; }
+.pause-panel, .settings-panel { text-align:center; }.pause-panel h2 { margin:0; }.sleeping-face { margin:20px auto; font-size:55px; font-weight:1000; color:var(--blue); }.sleeping-face small { font-size:18px; }.pause-panel .primary-button { min-height:60px; font-size:25px; }.pause-panel .secondary-button { width:100%; margin-top:9px; }.text-button { margin-top:12px; border:0; background:none; text-decoration:underline; font-weight:900; }
+.setting-row { display:flex; justify-content:space-between; align-items:center; padding:17px 2px; border-bottom:2px dashed #d8b89c; font-weight:900; }.setting-row input { width:46px; height:25px; accent-color:var(--blue); }.danger-button { margin-top:20px; padding:12px 15px; border:3px solid var(--red); border-radius:15px; color:var(--red); background:#fff; font-weight:900; }
+
+/* Particles */
+.paint-particle { position:fixed; z-index:100; width:12px; aspect-ratio:1; border-radius:50% 45% 55% 50%; background:var(--particle); pointer-events:none; animation:particle-pop .7s ease-out forwards; }
+@keyframes particle-pop { from { transform:translate(0,0) scale(.2); opacity:1; } to { transform:translate(var(--x),var(--y)) scale(1.1) rotate(180deg); opacity:0; } }
+
+@media (max-height: 760px) {
+  .app-shell { min-height:0; }
+  .home-screen { padding-top:27px; }
+  .brand-lockup { height:100px; }
+  .mystery-grid { gap:6px; }
+  .primary-button { min-height:62px; margin-top:8px; }
+  .home-actions { margin-top:7px; }.secondary-button { min-height:48px; }
+  .game-screen { padding-top:29px; }
+  .game-hud { margin-bottom:5px; }.paint-row { margin:4px 0 7px; }.gesture-hint { font-size:9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; scroll-behavior:auto !important; }
+}
+
+</style>
+</head>
+<body>
+  <main class="app-shell" aria-live="polite">
+    <section id="home-screen" class="screen home-screen is-active" aria-label="게임 시작 화면">
+      <header class="brand-lockup" aria-label="POPPY PAINT">
+        <span class="paint-blob paint-blob--blue"></span>
+        <span class="paint-blob paint-blob--yellow"></span>
+        <span class="paint-blob paint-blob--pink"></span>
+        <h1><span>POPPY!</span><span>PAINT</span></h1>
+      </header>
+
+      <div id="mystery-grid" class="mystery-grid" aria-label="수수께끼 몬스터 카드 9장"></div>
+
+      <button id="play-button" class="primary-button" type="button">PLAY</button>
+
+      <div class="home-actions">
+        <button id="collection-button" class="secondary-button" type="button">COLLECTION</button>
+        <button id="settings-button" class="icon-button" type="button" aria-label="설정">⚙</button>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen game-screen" aria-label="게임 플레이 화면">
+      <header class="game-hud">
+        <div class="hud-stat">
+          <span>ROUND <b id="round-number">1</b></span>
+          <strong><b id="line-progress">0</b> / <b id="line-target">4</b></strong>
+        </div>
+        <div class="next-box">
+          <span>NEXT</span>
+          <div id="next-preview" class="next-preview" aria-label="다음 블록"></div>
+        </div>
+        <div class="hud-stat hud-stat--right">
+          <span>PAINT</span>
+          <strong><b id="paint-score">0</b>%</strong>
+        </div>
+        <button id="pause-button" class="pause-button" type="button" aria-label="일시정지">Ⅱ</button>
+      </header>
+
+      <div class="paint-row">
+        <span id="paint-percent" class="paint-percent">물감 0%</span>
+        <div class="paint-tube" aria-label="물감 게이지">
+          <span class="tube-crimp"></span>
+          <div id="paint-fill" class="paint-fill"></div>
+          <span class="tube-neck"></span>
+        </div>
+      </div>
+
+      <div class="board-wrap">
+        <canvas id="game-board" width="300" height="540" aria-label="퍼즐 보드"></canvas>
+        <div id="line-flash" class="line-flash" aria-hidden="true"></div>
+        <div id="motion-friend" class="motion-friend" aria-hidden="true">
+          <div class="mini-monster">
+            <i class="mini-horn mini-horn--left"></i><i class="mini-horn mini-horn--right"></i>
+            <i class="mini-eye mini-eye--left"></i><i class="mini-eye mini-eye--right"></i>
+            <i class="mini-mouth"></i>
+          </div>
+          <span id="motion-message">잘하고 있어!</span>
+        </div>
+        <div id="gesture-tutorial" class="gesture-tutorial" aria-hidden="true">
+          <div class="tutorial-zone tutorial-zone--left">
+            <i class="tutorial-finger"></i>
+            <b>왼쪽 톡! 회전</b>
+            <small>보드 왼쪽을 짧게 터치해요</small>
+          </div>
+          <div class="tutorial-zone tutorial-zone--right">
+            <i class="tutorial-finger"></i>
+            <b>오른쪽 톡·스와이프</b>
+            <small>톡: 한 칸 아래<br>좌우: 이동<br>아래: 바로 떨어뜨리기</small>
+          </div>
+        </div>
+        <i id="gesture-ripple" class="gesture-ripple" aria-hidden="true"></i>
+      </div>
+
+      <p class="gesture-hint">왼쪽 톡: 회전 · 오른쪽 톡: 한 칸 · 오른쪽 스와이프: 이동/즉시 하강</p>
+    </section>
+
+    <section id="reward-screen" class="screen reward-screen" aria-label="알 보상 화면">
+      <p class="round-clear">ROUND CLEAR!</p>
+      <div class="sparkles" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><i>✦</i></div>
+      <button id="egg-button" class="reward-egg" type="button" aria-label="알을 눌러 확인">
+        <span class="egg-shine"></span>
+      </button>
+      <h2>새로운 알이 생겼어요!</h2>
+      <p id="egg-copy">이번 물감 배합으로 태어난 특별한 알이에요.</p>
+      <button id="hatch-button" class="primary-button reward-button" type="button">알 확인하기</button>
+      <button id="reward-later-button" class="secondary-button reward-later" type="button">다음에 보기</button>
+    </section>
+
+    <section id="hatch-screen" class="screen hatch-screen" aria-label="몬스터 탄생 화면">
+      <p class="hatch-kicker">NEW FRIEND!</p>
+      <div id="hatch-burst" class="hatch-burst" aria-hidden="true"></div>
+      <div id="hatched-monster" class="monster-stage monster-stage--large"></div>
+      <h2 id="hatched-name">새로운 친구</h2>
+      <p id="hatched-trait">색이 섞여 단 하나뿐인 친구가 태어났어요.</p>
+      <div id="ratio-chips" class="ratio-chips"></div>
+      <button id="keep-button" class="primary-button" type="button">도감에 저장</button>
+    </section>
+  </main>
+
+  <dialog id="collection-dialog" class="app-dialog">
+    <form method="dialog" class="dialog-panel collection-panel">
+      <header class="dialog-header">
+        <div>
+          <span>MY FRIENDS</span>
+          <h2>몬스터 도감</h2>
+        </div>
+        <button class="dialog-close" value="close" aria-label="닫기">×</button>
+      </header>
+      <p id="collection-summary" class="collection-summary">0 / 15 발견</p>
+      <div id="collection-grid" class="collection-grid"></div>
+    </form>
+  </dialog>
+
+  <dialog id="pause-dialog" class="app-dialog">
+    <form method="dialog" class="dialog-panel pause-panel">
+      <h2>잠깐 쉬어갈까?</h2>
+      <div class="sleeping-face" aria-hidden="true">ᵕ ᵕ <small>zZ</small></div>
+      <button id="resume-button" class="primary-button" value="close">계속하기</button>
+      <button id="controls-help-button" class="secondary-button" type="button">조작 방법 다시 보기</button>
+      <button id="restart-button" class="secondary-button" type="button">처음부터</button>
+      <button id="home-button" class="text-button" type="button">메인 화면</button>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" class="app-dialog">
+    <form method="dialog" class="dialog-panel settings-panel">
+      <header class="dialog-header">
+        <h2>설정</h2>
+        <button class="dialog-close" value="close" aria-label="닫기">×</button>
+      </header>
+      <label class="setting-row">
+        <span>효과음</span>
+        <input id="sound-toggle" type="checkbox" checked>
+      </label>
+      <label class="setting-row">
+        <span>풍부한 모션</span>
+        <input id="motion-toggle" type="checkbox" checked>
+      </label>
+      <button id="reset-save-button" class="danger-button" type="button">도감 초기화</button>
+    </form>
+  </dialog>
+
+  <template id="mystery-card-template">
+    <button class="mystery-card" type="button">
+      <span class="mystery-silhouette">
+        <i class="sil-ear sil-ear--left"></i><i class="sil-ear sil-ear--right"></i>
+        <i class="sil-horn sil-horn--left"></i><i class="sil-horn sil-horn--right"></i>
+        <b>?</b>
+      </span>
+    </button>
+  </template>
+
+  <script>
+(() => {
+  "use strict";
+
+  const COLS = 10;
+  const ROWS = 18;
+  const LINE_TARGET = 4;
+  const SAVE_KEY = "poppy-paint-save-v1";
+
+  const COLORS = [
+    { key: "coral", name: "사과 빨강", hex: "#df4a33" },
+    { key: "yellow", name: "버터", hex: "#f6d050" },
+    { key: "blue", name: "파랑", hex: "#3479ca" },
+    { key: "green", name: "연두", hex: "#a5c856" },
+    { key: "violet", name: "라벤더", hex: "#c8a5d6" },
+    { key: "cream", name: "크림", hex: "#fbf3df" }
+  ];
+
+  const SHAPES = {
+    I: [
+      [[0, 1], [1, 1], [2, 1], [3, 1]],
+      [[2, 0], [2, 1], [2, 2], [2, 3]]
+    ],
+    O: [
+      [[1, 0], [2, 0], [1, 1], [2, 1]]
+    ],
+    T: [
+      [[0, 1], [1, 1], [2, 1], [1, 0]],
+      [[1, 0], [1, 1], [1, 2], [2, 1]],
+      [[0, 1], [1, 1], [2, 1], [1, 2]],
+      [[1, 0], [1, 1], [1, 2], [0, 1]]
+    ],
+    L: [
+      [[0, 0], [0, 1], [0, 2], [1, 2]],
+      [[0, 1], [1, 1], [2, 1], [2, 0]],
+      [[1, 0], [1, 1], [1, 2], [0, 0]],
+      [[0, 1], [1, 1], [2, 1], [0, 2]]
+    ],
+    S: [
+      [[1, 0], [2, 0], [0, 1], [1, 1]],
+      [[1, 0], [1, 1], [2, 1], [2, 2]]
+    ]
+  };
+
+  const SPECIES = [
+    { name: "포포", trait: "용감한 두 뿔 몬스터", kind: "horn" },
+    { name: "모모", trait: "큰 귀로 마음을 듣는 몬스터", kind: "elephant" },
+    { name: "누누", trait: "꾸벅꾸벅 잠이 많은 몬스터", kind: "sleepy" },
+    { name: "별콩", trait: "기분이 별처럼 반짝이는 몬스터", kind: "antenna" },
+    { name: "몽실", trait: "머리 위 구름을 키우는 몬스터", kind: "flower" },
+    { name: "쪼리", trait: "궁금하면 귀가 쫑긋하는 몬스터", kind: "floppy" },
+    { name: "새싹", trait: "조금 황당해도 씩씩한 몬스터", kind: "sprout" },
+    { name: "토리", trait: "심드렁한 표정이 매력인 몬스터", kind: "ram" },
+    { name: "단추", trait: "똑 부러지게 길을 찾는 몬스터", kind: "tuft" },
+    { name: "하티", trait: "마음을 나눠 주는 몬스터", kind: "heart" },
+    { name: "울보", trait: "감정이 풍부한 몬스터", kind: "long-ear" },
+    { name: "콩룡", trait: "등뿔이 복슬복슬한 공룡 몬스터", kind: "dino" },
+    { name: "꼬미", trait: "작지만 호기심이 큰 몬스터", kind: "cat" },
+    { name: "느긋", trait: "천천히 웃는 몬스터", kind: "big-dino" },
+    { name: "뽀송", trait: "송곳니를 숨기고 웃는 몬스터", kind: "bat" }
+  ];
+
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const canvas = $("#game-board");
+  const ctx = canvas.getContext("2d");
+
+  const els = {
+    screens: $$(".screen"),
+    mysteryGrid: $("#mystery-grid"),
+    mysteryTemplate: $("#mystery-card-template"),
+    play: $("#play-button"),
+    collection: $("#collection-button"),
+    settings: $("#settings-button"),
+    round: $("#round-number"),
+    lineProgress: $("#line-progress"),
+    lineTarget: $("#line-target"),
+    paintScore: $("#paint-score"),
+    next: $("#next-preview"),
+    pause: $("#pause-button"),
+    lineFlash: $("#line-flash"),
+    motionFriend: $("#motion-friend"),
+    motionMessage: $("#motion-message"),
+    paintPercent: $("#paint-percent"),
+    paintFill: $("#paint-fill"),
+    boardWrap: $(".board-wrap"),
+    gestureTutorial: $("#gesture-tutorial"),
+    gestureRipple: $("#gesture-ripple"),
+    egg: $("#egg-button"),
+    eggCopy: $("#egg-copy"),
+    hatch: $("#hatch-button"),
+    rewardLater: $("#reward-later-button"),
+    hatchedMonster: $("#hatched-monster"),
+    hatchedName: $("#hatched-name"),
+    hatchedTrait: $("#hatched-trait"),
+    ratioChips: $("#ratio-chips"),
+    keep: $("#keep-button"),
+    collectionDialog: $("#collection-dialog"),
+    collectionGrid: $("#collection-grid"),
+    collectionSummary: $("#collection-summary"),
+    pauseDialog: $("#pause-dialog"),
+    resume: $("#resume-button"),
+    controlsHelp: $("#controls-help-button"),
+    restart: $("#restart-button"),
+    home: $("#home-button"),
+    settingsDialog: $("#settings-dialog"),
+    sound: $("#sound-toggle"),
+    motion: $("#motion-toggle"),
+    reset: $("#reset-save-button")
+  };
+
+  const freshSave = () => ({ round: 1, collection: [], sound: true, motion: true, tutorialSeen: false });
+  let save = loadSave();
+  let state = createGameState();
+  let audioContext = null;
+  let animationFrame = 0;
+  let lastTime = 0;
+  let canvasMetrics = { width: 300, height: 540, cellW: 30, cellH: 30 };
+  let pendingMonster = null;
+  let tutorialTimer = 0;
+
+  function loadSave() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(SAVE_KEY));
+      return { ...freshSave(), ...(parsed || {}) };
+    } catch {
+      return freshSave();
+    }
+  }
+
+  function persist() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  }
+
+  function createGameState() {
+    return {
+      board: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
+      current: null,
+      next: null,
+      bag: [],
+      colorHistory: [],
+      lines: 0,
+      paint: Object.fromEntries(COLORS.map((color) => [color.key, 0])),
+      running: false,
+      paused: false,
+      busy: false,
+      dropAccumulator: 0,
+      milestone: new Set(),
+      gameOver: false
+    };
+  }
+
+  function showScreen(id) {
+    els.screens.forEach((screen) => screen.classList.toggle("is-active", screen.id === id));
+    if (id === "game-screen") requestAnimationFrame(resizeCanvas);
+  }
+
+  function colorByKey(key) {
+    return COLORS.find((color) => color.key === key) || COLORS[0];
+  }
+
+  function latestMonster() {
+    return save.collection.at(-1) || {
+      species: 0,
+      palette: ["#3e7ee0", "#ffd441", "#fff0d4"],
+      ratios: { blue: 50, yellow: 32, cream: 18 }
+    };
+  }
+
+  function monsterMarkup(monster, compact = false) {
+    const species = SPECIES[monster.species] || SPECIES[0];
+    const [body, belly, accent, secondary] = monster.palette || ["#3e7ee0", "#ffd441", "#fff0d4", "#8bb7ef"];
+    const noHorns = ["elephant", "flower", "floppy", "sprout", "heart", "long-ear", "cat"].includes(species.kind);
+    return `
+      <div class="fur-monster species-${species.kind}${compact ? " is-compact" : ""}"
+        style="--body:${body};--belly:${belly};--accent:${accent};--secondary:${secondary || accent}">
+        <i class="fur-ear fur-ear--left"></i><i class="fur-ear fur-ear--right"></i>
+        ${noHorns ? "" : '<i class="fur-horn fur-horn--left"></i><i class="fur-horn fur-horn--right"></i>'}
+        <i class="fur-decoration"></i>
+        <i class="fur-eye fur-eye--left"></i><i class="fur-eye fur-eye--right"></i>
+        <i class="fur-mouth"></i>
+        <i class="fur-blush fur-blush--left"></i><i class="fur-blush fur-blush--right"></i>
+      </div>`;
+  }
+
+  function renderMysteryGrid() {
+    els.mysteryGrid.replaceChildren();
+    const current = latestMonster();
+    for (let index = 0; index < 9; index += 1) {
+      const card = els.mysteryTemplate.content.firstElementChild.cloneNode(true);
+      card.setAttribute("aria-label", index === 4 ? "이번 메인 몬스터" : "수수께끼 몬스터 셀카");
+      if (index === 4) {
+        card.classList.add("is-revealed");
+        card.replaceChildren();
+        const stage = document.createElement("span");
+        stage.className = "monster-stage";
+        stage.innerHTML = monsterMarkup(current, true);
+        card.append(stage);
+      } else {
+        card.querySelector("b").textContent = ["?", "!", "…", "?", "!", "?", "…", "!"][index > 4 ? index - 1 : index];
+      }
+      els.mysteryGrid.append(card);
+    }
+  }
+
+  function renderCollection() {
+    const latestBySpecies = new Map();
+    save.collection.forEach((monster) => latestBySpecies.set(monster.species, monster));
+    els.collectionSummary.textContent = `${latestBySpecies.size} / ${SPECIES.length} 발견 · 색 조합 ${save.collection.length}개`;
+    els.collectionGrid.replaceChildren();
+    SPECIES.forEach((species, index) => {
+      const monster = latestBySpecies.get(index);
+      const card = document.createElement("article");
+      card.className = `collection-card${monster ? "" : " is-locked"}`;
+      card.style.setProperty("--card", monster?.palette?.[0] || "#f4d7db");
+      card.innerHTML = monster
+        ? `<div class="monster-stage">${monsterMarkup(monster, true)}</div><strong>${species.name}</strong><small>${monster.variantName || "첫 번째 색"}</small>`
+        : `<div class="monster-stage"></div><strong>???</strong><small>아직 만나지 못했어요</small>`;
+      els.collectionGrid.append(card);
+    });
+  }
+
+  function fillBag() {
+    const keys = Object.keys(SHAPES);
+    for (let i = keys.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [keys[i], keys[j]] = [keys[j], keys[i]];
+    }
+    state.bag.push(...keys);
+  }
+
+  function nextType() {
+    if (!state.bag.length) fillBag();
+    return state.bag.shift();
+  }
+
+  function nextColor() {
+    let candidate = COLORS[Math.floor(Math.random() * COLORS.length)];
+    if (state.colorHistory.length >= 2 && state.colorHistory.slice(-2).every((key) => key === candidate.key)) {
+      const alternatives = COLORS.filter((color) => color.key !== candidate.key);
+      candidate = alternatives[Math.floor(Math.random() * alternatives.length)];
+    }
+    state.colorHistory.push(candidate.key);
+    return candidate.key;
+  }
+
+  function makePiece(type = nextType()) {
+    return { type, rotation: 0, x: 3, y: -1, color: nextColor() };
+  }
+
+  function spawnPiece() {
+    state.current = state.next || makePiece();
+    state.current.x = 3;
+    state.current.y = -1;
+    state.current.rotation = 0;
+    state.next = makePiece();
+    renderNext();
+    if (collides(state.current)) endGame();
+  }
+
+  function cellsOf(piece, rotation = piece.rotation) {
+    return SHAPES[piece.type][rotation % SHAPES[piece.type].length];
+  }
+
+  function collides(piece, offsetX = 0, offsetY = 0, rotation = piece.rotation) {
+    return cellsOf(piece, rotation).some(([cx, cy]) => {
+      const x = piece.x + cx + offsetX;
+      const y = piece.y + cy + offsetY;
+      return x < 0 || x >= COLS || y >= ROWS || (y >= 0 && state.board[y][x]);
+    });
+  }
+
+  function move(dx, dy) {
+    if (!canControl() || collides(state.current, dx, dy)) return false;
+    state.current.x += dx;
+    state.current.y += dy;
+    draw();
+    if (dx) sound("tick", 0.025);
+    if (dx) haptic(6);
+    return true;
+  }
+
+  function rotatePiece() {
+    if (!canControl()) return;
+    const rotations = SHAPES[state.current.type].length;
+    const target = (state.current.rotation + 1) % rotations;
+    for (const kick of [0, -1, 1, -2, 2]) {
+      if (!collides(state.current, kick, 0, target)) {
+        state.current.x += kick;
+        state.current.rotation = target;
+        sound("rotate", 0.045);
+        haptic(9);
+        draw();
+        return;
+      }
+    }
+    sound("blocked", 0.035);
+  }
+
+  function softDrop() {
+    if (!move(0, 1) && canControl()) lockPiece();
+  }
+
+  function hardDrop() {
+    if (!canControl()) return;
+    let distance = 0;
+    while (!collides(state.current, 0, distance + 1)) distance += 1;
+    state.current.y += distance;
+    sound("drop", 0.07);
+    haptic(18);
+    draw();
+    lockPiece();
+  }
+
+  function canControl() {
+    return state.running && !state.paused && !state.busy && state.current && !state.gameOver;
+  }
+
+  function haptic(milliseconds = 8) {
+    if ("vibrate" in navigator) navigator.vibrate(milliseconds);
+  }
+
+  function showRipple(clientX, clientY) {
+    const rect = els.boardWrap.getBoundingClientRect();
+    els.gestureRipple.style.left = `${clientX - rect.left}px`;
+    els.gestureRipple.style.top = `${clientY - rect.top}px`;
+    els.gestureRipple.classList.remove("is-active");
+    void els.gestureRipple.offsetWidth;
+    els.gestureRipple.classList.add("is-active");
+  }
+
+  async function lockPiece() {
+    if (!canControl()) return;
+    state.busy = true;
+    cellsOf(state.current).forEach(([cx, cy]) => {
+      const x = state.current.x + cx;
+      const y = state.current.y + cy;
+      if (y >= 0) state.board[y][x] = state.current.color;
+    });
+
+    const fullRows = [];
+    state.board.forEach((row, index) => {
+      if (row.every(Boolean)) fullRows.push(index);
+    });
+
+    if (fullRows.length) {
+      fullRows.forEach((row) => {
+        els.lineFlash.style.setProperty("--flash-y", `${((row + 0.5) / ROWS) * 100}%`);
+      });
+      els.lineFlash.classList.remove("is-flashing");
+      void els.lineFlash.offsetWidth;
+      els.lineFlash.classList.add("is-flashing");
+      sound("clear", 0.16);
+      draw();
+      await wait(save.motion ? 260 : 40);
+      collectPaint(fullRows);
+      const cleared = new Set(fullRows);
+      state.board = state.board.filter((_, rowIndex) => !cleared.has(rowIndex));
+      while (state.board.length < ROWS) state.board.unshift(Array(COLS).fill(null));
+      state.lines += fullRows.length;
+      updateHUD();
+      spawnPaintParticles(fullRows.length);
+      maybeMonsterMotion();
+    } else {
+      sound("lock", 0.035);
+    }
+
+    if (state.lines >= LINE_TARGET) {
+      state.running = false;
+      state.busy = false;
+      draw();
+      await wait(save.motion ? 520 : 80);
+      prepareReward();
+      return;
+    }
+
+    state.busy = false;
+    spawnPiece();
+    draw();
+  }
+
+  function collectPaint(rows) {
+    rows.forEach((rowIndex) => {
+      state.board[rowIndex].forEach((key) => {
+        if (key) state.paint[key] += 1;
+      });
+    });
+  }
+
+  function paintTotal() {
+    return Object.values(state.paint).reduce((sum, value) => sum + value, 0);
+  }
+
+  function updateHUD() {
+    els.round.textContent = save.round;
+    els.lineProgress.textContent = Math.min(state.lines, LINE_TARGET);
+    els.lineTarget.textContent = LINE_TARGET;
+    const percent = Math.min(100, Math.round((paintTotal() / (LINE_TARGET * COLS)) * 100));
+    els.paintScore.textContent = percent;
+    els.paintPercent.textContent = `물감 ${percent}%`;
+    els.paintFill.style.setProperty("--empty", `${100 - percent}%`);
+    renderPaintSegments();
+  }
+
+  function renderPaintSegments() {
+    els.paintFill.replaceChildren();
+    const total = paintTotal();
+    COLORS.forEach((color) => {
+      const segment = document.createElement("i");
+      segment.className = "paint-segment";
+      segment.style.setProperty("--paint", color.hex);
+      segment.style.setProperty("--amount", Math.max(0.12, total ? state.paint[color.key] : 1));
+      segment.title = `${color.name} ${state.paint[color.key]}`;
+      els.paintFill.append(segment);
+    });
+  }
+
+  function renderNext() {
+    els.next.replaceChildren();
+    if (!state.next) return;
+    const cells = cellsOf(state.next, 0);
+    const minX = Math.min(...cells.map(([x]) => x));
+    const minY = Math.min(...cells.map(([, y]) => y));
+    const maxX = Math.max(...cells.map(([x]) => x));
+    const maxY = Math.max(...cells.map(([, y]) => y));
+    const offsetX = (58 - (maxX - minX + 1) * 14) / 2;
+    const offsetY = (34 - (maxY - minY + 1) * 14) / 2;
+    cells.forEach(([x, y]) => {
+      const cell = document.createElement("i");
+      cell.className = "preview-cell";
+      cell.style.left = `${offsetX + (x - minX) * 14}px`;
+      cell.style.top = `${offsetY + (y - minY) * 14}px`;
+      cell.style.setProperty("--cell", colorByKey(state.next.color).hex);
+      els.next.append(cell);
+    });
+  }
+
+  function maybeMonsterMotion() {
+    const percent = Math.min(100, Math.round((paintTotal() / (LINE_TARGET * COLS)) * 100));
+    const milestone = [25, 50, 75].find((point) => percent >= point && !state.milestone.has(point));
+    if (!milestone) return;
+    state.milestone.add(milestone);
+    const messages = {
+      25: "물감 냄새가 난다!",
+      50: "반이나 모았어!",
+      75: "곧 만날 수 있어!"
+    };
+    els.motionMessage.textContent = messages[milestone];
+    els.motionFriend.classList.remove("is-peeking");
+    void els.motionFriend.offsetWidth;
+    els.motionFriend.classList.add("is-peeking");
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    canvasMetrics = { width: rect.width, height: rect.height, cellW: rect.width / COLS, cellH: rect.height / ROWS, dpr };
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function roundedRect(context, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.roundRect(x, y, width, height, r);
+  }
+
+  function drawCell(x, y, key, alpha = 1, ghost = false) {
+    const { cellW, cellH } = canvasMetrics;
+    const px = x * cellW;
+    const py = y * cellH;
+    const gap = Math.max(2, Math.min(cellW, cellH) * 0.08);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    roundedRect(ctx, px + gap, py + gap, cellW - gap * 2, cellH - gap * 2, Math.min(cellW, cellH) * 0.16);
+    ctx.fillStyle = ghost ? "rgba(40,55,78,.09)" : colorByKey(key).hex;
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, Math.min(cellW, cellH) * 0.09);
+    ctx.strokeStyle = ghost ? "rgba(20,25,35,.22)" : "#11100f";
+    ctx.stroke();
+    if (!ghost) {
+      roundedRect(ctx, px + gap * 1.8, py + gap * 1.55, cellW * 0.48, cellH * 0.18, 8);
+      ctx.fillStyle = "rgba(255,255,255,.28)";
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const { width, height, cellW, cellH } = canvasMetrics;
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = "#fffefd";
+    ctx.fillRect(0, 0, width, height);
+    ctx.beginPath();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#e5e7e8";
+    for (let x = 1; x < COLS; x += 1) {
+      ctx.moveTo(x * cellW, 0);
+      ctx.lineTo(x * cellW, height);
+    }
+    for (let y = 1; y < ROWS; y += 1) {
+      ctx.moveTo(0, y * cellH);
+      ctx.lineTo(width, y * cellH);
+    }
+    ctx.stroke();
+
+    state.board.forEach((row, y) => row.forEach((key, x) => key && drawCell(x, y, key)));
+    if (!state.current) return;
+
+    let ghostDistance = 0;
+    while (!collides(state.current, 0, ghostDistance + 1)) ghostDistance += 1;
+    cellsOf(state.current).forEach(([cx, cy]) => {
+      const gx = state.current.x + cx;
+      const gy = state.current.y + cy + ghostDistance;
+      if (gy >= 0) drawCell(gx, gy, state.current.color, 1, true);
+    });
+    cellsOf(state.current).forEach(([cx, cy]) => {
+      const x = state.current.x + cx;
+      const y = state.current.y + cy;
+      if (y >= 0) drawCell(x, y, state.current.color);
+    });
+  }
+
+  function startGame() {
+    state = createGameState();
+    state.running = true;
+    pendingMonster = null;
+    spawnPiece();
+    updateHUD();
+    showScreen("game-screen");
+    lastTime = performance.now();
+    cancelAnimationFrame(animationFrame);
+    animationFrame = requestAnimationFrame(gameLoop);
+    sound("start", 0.09);
+    if (!save.tutorialSeen) setTimeout(() => showGestureTutorial(), 280);
+  }
+
+  function showGestureTutorial(force = false) {
+    if (!state.running || (!force && save.tutorialSeen)) return;
+    clearTimeout(tutorialTimer);
+    state.paused = true;
+    els.gestureTutorial.classList.add("is-visible");
+    els.gestureTutorial.setAttribute("aria-hidden", "false");
+    tutorialTimer = setTimeout(hideGestureTutorial, 4800);
+  }
+
+  function hideGestureTutorial() {
+    clearTimeout(tutorialTimer);
+    els.gestureTutorial.classList.remove("is-visible");
+    els.gestureTutorial.setAttribute("aria-hidden", "true");
+    save.tutorialSeen = true;
+    persist();
+    if (state.running) resumeGame();
+  }
+
+  function gameLoop(now) {
+    if (state.running && !state.paused && !state.busy) {
+      const delta = Math.min(50, now - lastTime);
+      state.dropAccumulator += delta;
+      const interval = Math.max(280, 780 - (save.round - 1) * 28);
+      if (state.dropAccumulator >= interval) {
+        state.dropAccumulator = 0;
+        softDrop();
+      }
+    }
+    lastTime = now;
+    draw();
+    animationFrame = requestAnimationFrame(gameLoop);
+  }
+
+  function endGame() {
+    state.gameOver = true;
+    state.running = false;
+    sound("blocked", 0.18);
+    setTimeout(() => {
+      if (confirm("블록이 가득 찼어요! 다시 시작할까요?")) startGame();
+      else goHome();
+    }, 120);
+  }
+
+  function dominantPaint() {
+    return COLORS
+      .map((color) => ({ ...color, count: state.paint[color.key] }))
+      .sort((a, b) => b.count - a.count || COLORS.indexOf(a) - COLORS.indexOf(b));
+  }
+
+  function mixPalette(ranked) {
+    const selected = ranked.filter((color) => color.count > 0).slice(0, 3);
+    while (selected.length < 3) selected.push(COLORS[(selected.length + 2) % COLORS.length]);
+    return selected.map((color) => color.hex);
+  }
+
+  function createRewardMonster() {
+    const ranked = dominantPaint();
+    const total = Math.max(1, paintTotal());
+    const ratios = Object.fromEntries(ranked.filter((entry) => entry.count).map((entry) => [entry.key, Math.round((entry.count / total) * 100)]));
+    const signature = ranked.reduce((sum, color, rank) => {
+      const colorIndex = COLORS.findIndex((entry) => entry.key === color.key) + 1;
+      return sum + color.count * colorIndex * (rank + 3);
+    }, save.round * 13 + save.collection.length * 5);
+    const species = Math.abs(signature) % SPECIES.length;
+    const top = ranked[0];
+    return {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      species,
+      palette: mixPalette(ranked),
+      ratios,
+      variantName: `${top.name}빛 ${SPECIES[species].name}`,
+      createdAt: Date.now()
+    };
+  }
+
+  function prepareReward() {
+    pendingMonster = createRewardMonster();
+    const [first, second, third] = pendingMonster.palette;
+    els.egg.style.setProperty("--egg-bg", first);
+    els.egg.style.setProperty("--egg-secondary", second);
+    els.egg.style.setProperty("--egg-third", third);
+    const topNames = Object.entries(pendingMonster.ratios)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 3)
+      .map(([key]) => colorByKey(key).name)
+      .join(" + ");
+    els.eggCopy.textContent = `${topNames} 물감이 섞인 단 하나뿐인 알이에요.`;
+    showScreen("reward-screen");
+    sound("reward", 0.2);
+  }
+
+  function hatchMonster() {
+    if (!pendingMonster) return;
+    const species = SPECIES[pendingMonster.species];
+    els.hatchedMonster.innerHTML = monsterMarkup(pendingMonster);
+    els.hatchedName.textContent = pendingMonster.variantName;
+    els.hatchedTrait.textContent = species.trait;
+    els.ratioChips.replaceChildren();
+    Object.entries(pendingMonster.ratios)
+      .sort(([, a], [, b]) => b - a)
+      .forEach(([key, percent]) => {
+        const color = colorByKey(key);
+        const chip = document.createElement("span");
+        chip.className = "ratio-chip";
+        chip.style.setProperty("--chip", color.hex);
+        chip.textContent = `${color.name} ${percent}%`;
+        els.ratioChips.append(chip);
+      });
+    showScreen("hatch-screen");
+    sound("hatch", 0.35);
+    if (save.motion) spawnHatchParticles();
+  }
+
+  function keepMonster() {
+    if (!pendingMonster) return;
+    save.collection.push(pendingMonster);
+    save.round += 1;
+    persist();
+    pendingMonster = null;
+    renderMysteryGrid();
+    renderCollection();
+    goHome();
+  }
+
+  function goHome() {
+    state.running = false;
+    state.paused = false;
+    state.current = null;
+    els.pauseDialog.close?.();
+    showScreen("home-screen");
+    renderMysteryGrid();
+  }
+
+  function pauseGame() {
+    if (!state.running) return;
+    state.paused = true;
+    els.pauseDialog.showModal();
+  }
+
+  function resumeGame() {
+    state.paused = false;
+    lastTime = performance.now();
+  }
+
+  function wait(milliseconds) {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
+  }
+
+  function spawnPaintParticles(multiplier = 1) {
+    if (!save.motion) return;
+    const rect = canvas.getBoundingClientRect();
+    const keys = Object.entries(state.paint).filter(([, count]) => count).map(([key]) => key);
+    for (let i = 0; i < 10 + multiplier * 4; i += 1) {
+      const particle = document.createElement("i");
+      particle.className = "paint-particle";
+      const key = keys[Math.floor(Math.random() * keys.length)] || "yellow";
+      particle.style.left = `${rect.left + rect.width * (0.2 + Math.random() * 0.6)}px`;
+      particle.style.top = `${rect.top + rect.height * (0.45 + Math.random() * 0.35)}px`;
+      particle.style.setProperty("--particle", colorByKey(key).hex);
+      particle.style.setProperty("--x", `${(Math.random() - 0.5) * 160}px`);
+      particle.style.setProperty("--y", `${-35 - Math.random() * 110}px`);
+      document.body.append(particle);
+      particle.addEventListener("animationend", () => particle.remove(), { once: true });
+    }
+  }
+
+  function spawnHatchParticles() {
+    const rect = els.hatchedMonster.getBoundingClientRect();
+    pendingMonster.palette.forEach((color, colorIndex) => {
+      for (let i = 0; i < 7; i += 1) {
+        const particle = document.createElement("i");
+        particle.className = "paint-particle";
+        particle.style.left = `${rect.left + rect.width / 2}px`;
+        particle.style.top = `${rect.top + rect.height / 2}px`;
+        particle.style.setProperty("--particle", color);
+        const angle = ((colorIndex * 7 + i) / 21) * Math.PI * 2;
+        particle.style.setProperty("--x", `${Math.cos(angle) * (80 + Math.random() * 100)}px`);
+        particle.style.setProperty("--y", `${Math.sin(angle) * (80 + Math.random() * 100)}px`);
+        document.body.append(particle);
+        particle.addEventListener("animationend", () => particle.remove(), { once: true });
+      }
+    });
+  }
+
+  function sound(kind, duration) {
+    if (!save.sound) return;
+    try {
+      audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const frequencies = { tick: 250, rotate: 390, blocked: 115, drop: 175, lock: 145, clear: 620, start: 430, reward: 720, hatch: 880 };
+      oscillator.type = ["clear", "reward", "hatch"].includes(kind) ? "sine" : "triangle";
+      oscillator.frequency.setValueAtTime(frequencies[kind] || 260, audioContext.currentTime);
+      if (["clear", "reward", "hatch"].includes(kind)) oscillator.frequency.exponentialRampToValueAtTime((frequencies[kind] || 500) * 1.45, audioContext.currentTime + duration);
+      gain.gain.setValueAtTime(0.035, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + duration);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + duration);
+    } catch {
+      // Audio is a bonus; the game remains fully playable if a browser blocks it.
+    }
+  }
+
+  function bindControls() {
+    els.play.addEventListener("click", startGame);
+    els.collection.addEventListener("click", () => {
+      renderCollection();
+      els.collectionDialog.showModal();
+    });
+    els.settings.addEventListener("click", () => els.settingsDialog.showModal());
+    els.pause.addEventListener("click", pauseGame);
+    els.resume.addEventListener("click", resumeGame);
+    els.pauseDialog.addEventListener("close", () => {
+      if (state.running) resumeGame();
+    });
+    els.restart.addEventListener("click", () => {
+      els.pauseDialog.close();
+      startGame();
+    });
+    els.home.addEventListener("click", goHome);
+    els.hatch.addEventListener("click", hatchMonster);
+    els.egg.addEventListener("click", hatchMonster);
+    els.keep.addEventListener("click", keepMonster);
+    els.rewardLater.addEventListener("click", goHome);
+    els.controlsHelp.addEventListener("click", () => {
+      els.pauseDialog.close();
+      setTimeout(() => showGestureTutorial(true), 80);
+    });
+    els.gestureTutorial.addEventListener("pointerdown", (event) => event.stopPropagation());
+    els.gestureTutorial.addEventListener("pointerup", (event) => {
+      event.stopPropagation();
+      hideGestureTutorial();
+    });
+
+    els.sound.checked = save.sound;
+    els.motion.checked = save.motion;
+    els.sound.addEventListener("change", () => {
+      save.sound = els.sound.checked;
+      persist();
+      sound("tick", 0.04);
+    });
+    els.motion.addEventListener("change", () => {
+      save.motion = els.motion.checked;
+      persist();
+      document.body.classList.toggle("reduced-game-motion", !save.motion);
+    });
+    els.reset.addEventListener("click", () => {
+      if (!confirm("모은 몬스터와 라운드 기록을 모두 지울까요?")) return;
+      save = freshSave();
+      persist();
+      els.sound.checked = true;
+      els.motion.checked = true;
+      renderMysteryGrid();
+      renderCollection();
+      els.settingsDialog.close();
+    });
+
+    let pointerGesture = null;
+    const horizontalStep = 27;
+
+    els.boardWrap.addEventListener("pointerdown", (event) => {
+      if (!canControl() || els.gestureTutorial.classList.contains("is-visible")) return;
+      const rect = els.boardWrap.getBoundingClientRect();
+      const localX = event.clientX - rect.left;
+      pointerGesture = {
+        id: event.pointerId,
+        side: localX < rect.width / 2 ? "left" : "right",
+        startX: event.clientX,
+        startY: event.clientY,
+        lastMoveX: event.clientX,
+        time: performance.now(),
+        moved: false,
+        hardDropReady: false
+      };
+      els.boardWrap.setPointerCapture(event.pointerId);
+      showRipple(event.clientX, event.clientY);
+      event.preventDefault();
+    });
+
+    els.boardWrap.addEventListener("pointermove", (event) => {
+      if (!pointerGesture || pointerGesture.id !== event.pointerId || pointerGesture.side !== "right") return;
+      const totalX = event.clientX - pointerGesture.startX;
+      const totalY = event.clientY - pointerGesture.startY;
+
+      if (totalY > 38 && Math.abs(totalY) > Math.abs(totalX) * 1.08) {
+        pointerGesture.hardDropReady = true;
+        return;
+      }
+
+      if (Math.abs(totalX) > Math.abs(totalY) * .82) {
+        let delta = event.clientX - pointerGesture.lastMoveX;
+        while (Math.abs(delta) >= horizontalStep) {
+          const direction = Math.sign(delta);
+          move(direction, 0);
+          pointerGesture.lastMoveX += direction * horizontalStep;
+          pointerGesture.moved = true;
+          delta = event.clientX - pointerGesture.lastMoveX;
+        }
+      }
+      event.preventDefault();
+    });
+
+    els.boardWrap.addEventListener("pointerup", (event) => {
+      if (!pointerGesture || pointerGesture.id !== event.pointerId) return;
+      const gesture = pointerGesture;
+      pointerGesture = null;
+      const dx = event.clientX - gesture.startX;
+      const dy = event.clientY - gesture.startY;
+      const distance = Math.hypot(dx, dy);
+      const elapsed = performance.now() - gesture.time;
+
+      if (gesture.side === "left") {
+        if (distance < 18 && elapsed < 520) rotatePiece();
+      } else if (gesture.hardDropReady || (dy > 38 && Math.abs(dy) > Math.abs(dx))) {
+        hardDrop();
+      } else if (distance < 15 && elapsed < 480) {
+        softDrop();
+        haptic(5);
+      } else if (!gesture.moved && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy)) {
+        move(Math.sign(dx), 0);
+      }
+      event.preventDefault();
+    });
+
+    els.boardWrap.addEventListener("pointercancel", () => { pointerGesture = null; });
+
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Space"].includes(event.code)) event.preventDefault();
+      if (event.code === "ArrowLeft") move(-1, 0);
+      if (event.code === "ArrowRight") move(1, 0);
+      if (event.code === "ArrowDown") softDrop();
+      if (["ArrowUp", "KeyX", "KeyZ"].includes(event.code)) rotatePiece();
+      if (event.code === "Space") hardDrop();
+      if (event.code === "KeyP") state.paused ? resumeGame() : pauseGame();
+    });
+    window.addEventListener("resize", resizeCanvas);
+  }
+
+  renderMysteryGrid();
+  renderCollection();
+  renderPaintSegments();
+  bindControls();
+  document.body.classList.toggle("reduced-game-motion", !save.motion);
+})();
+
+</script>
+</body>
+</html>
